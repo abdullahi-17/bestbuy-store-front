@@ -1,129 +1,53 @@
 <template>
-  <nav>
-    <div class="logo">
-      <a href="/">
-        <img src="/algonquin-pet-store.png" alt="Algonquin Pet Store Logo">
-      </a>
-    </div>
-    <button class="hamburger" @click="toggleNav">
-      <span class="hamburger-icon"></span>
-    </button>
-    <ul class="nav-links" :class="{ 'nav-links--open': isNavOpen }">
-      <li><router-link to="/" @click="closeNav">Products</router-link></li>
-      <li><router-link to="/cart" @click="closeNav">Cart ({{ cartItemCount }})</router-link></li>
-    </ul>
-  </nav>
+  <header @keydown.esc="closeMenu">
+    <nav class="wrap bar" aria-label="Main">
+      <router-link class="brand" to="/" aria-label="Best Buy Canada home" @click="open = false">
+        BEST BUY<img src="/tag.svg" alt="" width="32">
+      </router-link>
+      <form role="search" @submit.prevent="search">
+        <input v-model="term" type="search" aria-label="Search products" placeholder="Search products">
+        <button>Search</button>
+      </form>
+      <button ref="toggle" class="toggle" :aria-expanded="open" aria-controls="links"
+              @click="open = !open">{{ open ? 'Close' : 'Menu' }}</button>
+      <div id="links" :class="{ open }" @click="open = false">
+        <router-link to="/">Shop electronics</router-link>
+        <a v-if="$route.path === '/'" href="#catalogue">All products</a>
+      </div>
+      <router-link class="cart" to="/cart" @click="open = false">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M1 3h3l3 13h12l3-10H5"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>
+        </svg>
+        Cart <span aria-live="polite" aria-atomic="true" :aria-label="cartItemCount + ' items in cart'">{{ cartItemCount }}</span>
+      </router-link>
+    </nav>
+  </header>
 </template>
-
 <script>
 export default {
-  name: 'TopNav',
   props: ['cartItemCount'],
-  data() {
-    return {
-      isNavOpen: false
+  data: () => ({ open: false, term: '' }),
+  watch: {
+    '$route.fullPath': {
+      immediate: true,
+      handler() {
+        this.term = String(this.$route.query.q || '')
+        this.open = false
+      }
     }
   },
   methods: {
-    toggleNav() {
-      this.isNavOpen = !this.isNavOpen
+    search() {
+      const query = this.$route.path === '/' ? { ...this.$route.query } : {}
+      query.q = this.term.trim() || undefined
+      this.$router.push({ path: '/', query })
     },
-    closeNav() {
-      this.isNavOpen = false
+    closeMenu() {
+      if (this.open) {
+        this.open = false
+        this.$refs.toggle.focus()
+      }
     }
   }
 }
 </script>
-
-<style scoped>
-nav {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background-color: #3c673cd7;
-  color: #fff;
-  padding-top: 0.5rem;
-  padding-left: 1rem;
-  padding-right: 1rem;
-  padding-bottom: 0.25rem;
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-}
-
-nav img {
-  width: 60px;
-  height: auto;
-}
-
-.nav-links {
-  display: flex;
-  list-style: none;
-  font-size: 1.5rem;
-  font-weight: bold;
-}
-
-.hamburger {
-  display: none;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 0;
-  margin: 0;
-  margin-top: -40px;
-}
-
-.hamburger-icon {
-  display: block;
-  width: 20px;
-  height: 2px;
-  background-color: #fff;
-  position: relative;
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-.hamburger-icon::before,
-.hamburger-icon::after {
-  content: '';
-  display: block;
-  width: 20px;
-  height: 2px;
-  background-color: #fff;
-  position: absolute;
-  left: 0;
-}
-
-.hamburger-icon::before {
-  top: -6px;
-}
-
-.hamburger-icon::after {
-  bottom: -6px;
-}
-
-@media (max-width: 768px) {
-  .nav-links {
-    display: none;
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    background-color: #333;
-    padding: 1rem;
-  }
-
-  .nav-links--open {
-    display: block;
-  }
-
-  .nav-links--open li {
-    padding: 0.5rem 0;
-  }
-
-  .hamburger {
-    display: block;
-  }
-}
-</style>

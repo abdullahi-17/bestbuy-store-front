@@ -1,47 +1,22 @@
 <template>
-  <div class="product-card">
-    <img :src="product.image" alt="Product Image">
-    <router-link :to="`/product/${product.id}`">
-      <h2>{{ product.name }}</h2>
+  <article class="product-card">
+    <router-link :to="{ path: '/product/' + product.id, query: $route.query }">
+      <ProductImage :product="product" lazy />
+      <component :is="heading">{{ product.name }}</component>
     </router-link>
-      <p>{{ product.description }}</p>
-      <div class="product-details">
-        <div class="product-price">
-          <p class="price">{{ product.price }}</p>
-        </div>
-        <div class="product-controls">
-          <input type="number" v-model="quantity" min="1" class="quantity-input" />
-          <button @click="addToCart">Add to Cart</button>
-        </div>
-      </div>
-    </div>
+    <p>{{ product.description }}</p>
+    <strong>{{ price(product.price) }}</strong>
+    <button :aria-label="'Add to cart, ' + product.name"
+            @click="$emit('addToCart', { productId: product.id, quantity: 1 })">Add to cart</button>
+  </article>
 </template>
-
 <script>
+import ProductImage from './ProductImage'
+import { price } from '../catalogue'
 export default {
-  name: 'ProductCard',
-  props: ['product'],
-  data() {
-    return {
-      quantity: 1
-    }
-  },
-  methods: {
-    incrementQuantity() {
-      this.quantity++
-    },
-    decrementQuantity() {
-      if (this.quantity > 1) {
-        this.quantity--
-      }
-    },
-    addToCart() {
-      // Add the product and quantity to the cart
-      this.$emit('addToCart', {
-        productId: this.product.id,
-        quantity: this.quantity
-      })
-    }
-  }
+  components: { ProductImage },
+  props: ['product', 'heading'],
+  emits: ['addToCart'],
+  methods: { price }
 }
 </script>

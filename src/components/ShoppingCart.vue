@@ -1,57 +1,45 @@
 <template>
-  <div class="shopping-cart" v-if="hasCartItems">
-    <table class="shopping-cart-table">
-      <thead>
-        <tr>
-          <th>Item</th>
-          <th>Quantity</th>
-          <th>Price</th>
-          <th>Total</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="item in cartItems" :key="item.product.id">
-          <td>{{ item.product.name }}</td>
-          <td>{{ item.quantity }}</td>
-          <td>{{ item.product.price }}</td>
-          <td>{{ getItemTotal(item) }}</td>
-          <td><button @click="removeFromCart(item)">Remove</button></td>
-        </tr>
-      </tbody>
-    </table>
-    <button class="checkout-button" @click="submitOrder">Checkout</button>
-  </div>
-  <div class="shopping-cart" v-else>
-    <h3>Your shopping cart is empty</h3>
-  </div>
+  <section class="wrap basket">
+    <h1>{{ review ? 'Review your order' : 'Shopping cart' }}</h1>
+    <p v-if="!cartItems.length">Your cart is empty.</p>
+    <div v-else class="basket-layout">
+      <ul>
+        <li v-for="{ product, quantity } in cartItems" :key="product.id">
+          <ProductImage :product="product" />
+          <div>
+            <h2>{{ product.name }}</h2>
+            <p>{{ price(product.price) }} each</p>
+            <p v-if="review">Quantity {{ quantity }}</p>
+            <div v-else class="quantity">
+              <button :disabled="quantity === 1" :aria-label="'Decrease quantity of ' + product.name"
+                      @click="$emit('changeQuantity', product.id, quantity - 1)">−</button>
+              <span>{{ quantity }}</span>
+              <button :aria-label="'Increase quantity of ' + product.name"
+                      @click="$emit('changeQuantity', product.id, quantity + 1)">+</button>
+              <button :aria-label="'Remove ' + product.name"
+                      @click="$emit('changeQuantity', product.id, 0)">Remove</button>
+            </div>
+          </div>
+          <strong>{{ price(product.price * quantity) }}</strong>
+        </li>
+      </ul>
+      <OrderSummary :cartItems="cartItems">
+        <slot><router-link class="action" to="/checkout">Proceed to checkout</router-link></slot>
+      </OrderSummary>
+    </div>
+    <router-link v-if="review && cartItems.length" to="/cart">Edit cart</router-link>
+    <router-link v-else to="/">Continue shopping</router-link>
+  </section>
 </template>
-
 <script>
+import ProductImage from './ProductImage'
+import OrderSummary from './OrderSummary'
+import { price } from '../catalogue'
+
 export default {
-  name: 'ShoppingCart',
-  props: ['cartItems'],
-  computed: {
-    hasCartItems() {
-      return this.cartItems.length > 0
-    },
-  },
-  methods: {
-    getItemTotal(item) {
-      const quantity = item.quantity
-      const price = item.product.price
-      const total = quantity * price
-      return total.toFixed(2)
-    },
-    removeFromCart(item) {
-      const index = this.cartItems.indexOf(item)
-      if (index > -1) {
-        this.$emit('removeFromCart', index)
-      }
-    },
-    submitOrder() {
-      this.$emit('submitOrder')
-    }
-  }
+  components: { ProductImage, OrderSummary },
+  props: { cartItems: Array, review: Boolean },
+  emits: ['changeQuantity'],
+  methods: { price }
 }
 </script>
