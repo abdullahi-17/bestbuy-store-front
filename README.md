@@ -1,27 +1,12 @@
-# store-front
+# RetailOps | Store Front
 
-This is a Vue.js app that simulates a store front. It is meant to be used in conjunction with the product-service and order-service. The app is extremely simple in that it only has a cart and a order submission button. When the order submission button is clicked, the cart is emptied and the order is sent to the order service. Currently there is no order checkout pages to collect any customer information.  
+Customers use this Vue 3 storefront to search the electronics catalogue, filter by department and compare prices in CAD. They can change quantities in the cart and review the order before placing it.
 
-## Running the app locally
+The browser saves product IDs and quantities locally. On reload, Store Front checks the cart against the catalogue from Product Service. At checkout, it sends the order to Order Service through `/order`. The cart clears once the service confirms acceptance. If the result is uncertain, check the order in Store Admin before retrying to avoid placing it twice.
 
-### Prerequisites
+## Run locally
 
-- [Node.js](https://nodejs.org/en/download/)
-- [Vue CLI Service](https://cli.vuejs.org/guide/cli-service.html)
-- [Docker](https://docs.docker.com/get-docker/)
-- [Docker Compose](https://docs.docker.com/compose/install/)
-
-### Running the app
-
-The app relies on the product-service and the order-service and the rabbitmq instance running. A docker-compose file is provided to make this easy.
-
-To run the necessary services, clone the repo, open a terminal, and navigate to the `store-front` directory. Then run the following command:
-
-```bash
-docker compose up
-```
-
-With the services running, open a new terminal and navigate to the `store-front` directory. Then run the following commands:
+Install [Node.js](https://nodejs.org/en/download/) and npm. The project includes [Vue CLI Service](https://cli.vuejs.org/guide/cli-service.html). Start the RetailOps Product Service on port 3002 and Order Service on port 3000 with its message queue. Run these commands from the storefront directory.
 
 ```bash
 export VUE_APP_PRODUCT_SERVICE_URL=http://localhost:3002/
@@ -31,15 +16,20 @@ npm install
 npm run serve
 ```
 
-When the app is running, you should see output similar to the following:
+Open `http://localhost:8080/`. Search for a PlayStation 5, add two to the cart and check that the subtotal is $1,299.98 at $649.99 each. Use a test environment if you place the order. Confirm the same quantities in Store Admin. Acceptance at checkout means the order entered processing. An employee still has to fulfill it.
 
-```text
-  App running at:
-  - Local:   http://localhost:8080/ 
-  - Network: http://192.168.0.144:8080/
+Run `npm run lint -- --no-fix` and `npm run build` to check the frontend. The container serves the built files through [Nginx](nginx.conf) on port 8080.
 
-  Note that the development build is not optimized.
-  To create a production build, run npm run build.
+## Lab 8 alternative
+
+The included [Docker](https://docs.docker.com/get-docker/) and [Compose](https://docs.docker.com/compose/install/) setup starts RabbitMQ and the Lab 8 backends. Those images can return a different catalogue. Use this only when the local services above are stopped.
+
+```bash
+docker compose up
 ```
 
-Open a browser and navigate to `http://localhost:8080/`. You should see the store front app running.
+## Deployment and project credits
+
+A push to main runs the [deployment workflow](.github/workflows/deploy.yaml). It publishes a Docker image tagged with the commit hash, updates store-front in the retailops namespace and waits for AKS to finish the rollout. [View the recorded deployment](https://github.com/abdullahi-17/bestbuy-store-front/actions/runs/49056640740).
+
+I adapted the Lab 8 Algonquin Pet Store code for the CST8915 Best Buy project. The [project report](https://github.com/abdullahi-17/CST8915-FInal-Project#starter-code-and-ai-use) links the starter versions and describes how I used ChatGPT and Codex for development, testing and documentation.

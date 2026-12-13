@@ -35,7 +35,6 @@ module.exports = defineConfig({
           })
           .catch(error => {
             console.log(error)
-            // alert('Error occurred while fetching products')
           })
       });
 
