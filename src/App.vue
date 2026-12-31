@@ -32,6 +32,7 @@ import './assets/styles.css'
 import SiteFooter from './components/SiteFooter.vue'
 import TopNav from './components/TopNav.vue'
 
+const attemptKey = 'retailops.checkout'
 const cartKey = 'retailops.cart'
 export default {
   name: 'App',
@@ -40,6 +41,7 @@ export default {
   },
   data() {
     return {
+      attempt: null,
       cartItems: [],
       products: [],
       loading: true,
@@ -135,37 +137,48 @@ export default {
       }
       this.confirmed = false
       this.message = ''
+      this.attempt = null
+      try { localStorage.removeItem(attemptKey) } catch { /* Storage may be disabled. */ }
       this.saveCart()
     },
     async submitOrder() {
       if (this.sending || !this.cartItems.length) return
       this.sending = true
       this.message = ''
-      const order = {
-        customerId: Math.floor(Math.random() * 10000000000).toString(),
-        items: this.cartItems.map(({ product, quantity }) => ({
-          productId: product.id, quantity, price: product.price
-        }))
+      const items = this.cartItems.map(({ product, quantity }) => ({
+        productId: product.id, quantity, price: product.price
+      }))
+      // Keep the same identity after a timeout, including across a page reload.
+      try { this.attempt = JSON.parse(localStorage.getItem(attemptKey)) || this.attempt } catch { /* Use memory. */ }
+      if (!this.attempt || JSON.stringify(this.attempt.items) !== JSON.stringify(items)) {
+        const bytes = crypto.getRandomValues(new Uint8Array(15))
+        const key = Array.from(bytes, byte => String(byte % 100).padStart(2, '0')).join('')
+        this.attempt = { key, customerId: key.slice(-10), items }
+        try { localStorage.setItem(attemptKey, JSON.stringify(this.attempt)) } catch { /* Use memory. */ }
       }
+      const { key, customerId } = this.attempt
       const controller = new AbortController()
       const timeout = setTimeout(() => controller.abort(), 30000)
       try {
         const response = await fetch('/order', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(order),
+          headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
+          body: JSON.stringify({ customerId, items }),
           signal: controller.signal
         })
-        // Vue's development proxy translates the service's 201 into 200.
-        if (response.status !== 201 && !(response.status === 200 && await response.text() === 'OK')) {
-          throw new Error('Order unconfirmed')
+        if ([400, 409].includes(response.status)) {
+          this.message = 'Refresh the page and check prices and quantities before placing the order again.'
+          return
         }
+        if (response.status !== 201) throw new Error('Order unconfirmed')
+        this.attempt = null
+        try { localStorage.removeItem(attemptKey) } catch { /* Storage may be disabled. */ }
         this.cartItems = []
         this.saveCart()
         this.confirmed = true
-        this.message = 'Your order was accepted for processing.'
+        this.message = 'Order #' + key + ' was accepted for processing.'
       } catch {
-        this.message = 'We couldn’t confirm your order. Your items are still in the cart. Check the order status before trying again to avoid a duplicate.'
+        this.message = 'We couldn’t confirm order #' + key + '. Your cart is saved. Check the order before changing your cart.'
       } finally {
         clearTimeout(timeout)
         this.sending = false

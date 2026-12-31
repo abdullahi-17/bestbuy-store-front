@@ -42,15 +42,9 @@ module.exports = defineConfig({
         fetch(`${ORDER_SERVICE_URL}`, {
           method: 'POST',
           body: JSON.stringify(req.body),
-          headers: { 'Content-Type': 'application/json' }
+          headers: { 'Content-Type': 'application/json', ...(req.headers['idempotency-key'] && { 'Idempotency-Key': req.headers['idempotency-key'] }) }
         })
-          .then(response => {
-            if (response.status === 201) {
-              res.sendStatus(200)
-            } else {
-              res.sendStatus(500)
-            }
-          })
+          .then(async response => res.status(response.status).type('json').send(await response.text()))
           .catch(error => {
             console.log(error)
             res.sendStatus(500)

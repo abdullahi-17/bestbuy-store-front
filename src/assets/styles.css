@@ -175,3 +175,5 @@ input::placeholder { color: #546179; opacity: 1; }
   .bar { gap: 4px; }
   .categories button { flex: 0 0 33.33%; font-size: .9375rem; padding-inline: 2px; }
 }
+
+.notice { overflow-wrap: anywhere; }
