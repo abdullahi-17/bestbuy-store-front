@@ -7,6 +7,13 @@ const ORDER_SERVICE_URL = (process.env.VUE_APP_ORDER_SERVICE_URL || "http://172.
 
 module.exports = defineConfig({
   transpileDependencies: true,
+  chainWebpack(config) {
+    // Webpack's HTML plugin cannot require the ESM-only minifier.
+    config.plugin('html').tap(options => {
+      options[0].minify = false
+      return options
+    })
+  },
   devServer: {
     port: 8080,
     host: '0.0.0.0',
